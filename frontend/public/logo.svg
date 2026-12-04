@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Mobyra">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB199"/>
+      <stop offset="0.55" stop-color="#FF6B8A"/>
+      <stop offset="1" stop-color="#7C5CF6"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B2A45"/>
+      <stop offset="1" stop-color="#1E1626"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FFD9CE"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#bg)"/>
+  <circle cx="104" cy="24" r="40" fill="#fff" opacity="0.13"/>
+  <rect x="40" y="16" width="48" height="96" rx="13" fill="#1B1320"/>
+  <rect x="45" y="22" width="38" height="84" rx="9" fill="url(#screen)"/>
+  <rect x="57" y="26" width="14" height="4" rx="2" fill="#fff" opacity="0.35"/>
+  <rect x="51" y="82" width="7" height="16" rx="2.5" fill="url(#bar)"/>
+  <rect x="61" y="70" width="7" height="28" rx="2.5" fill="url(#bar)"/>
+  <rect x="71" y="55" width="7" height="43" rx="2.5" fill="url(#bar)"/>
+  <circle cx="74.5" cy="46" r="4" fill="#FFB199"/>
+  <circle cx="74.5" cy="46" r="7.5" fill="#FFB199" opacity="0.25"/>
+  <path d="M101 19l3 8.4 8.4 3-8.4 3-3 8.4-3-8.4-8.4-3 8.4-3z" fill="#fff"/>
+</svg>
