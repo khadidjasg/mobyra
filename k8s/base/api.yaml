@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads
+  namespace: mobyra
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: mobyra
+spec:
+  selector: {app: api}
+  ports:
+    - port: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: mobyra
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      securityContext: {runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001}
+      initContainers:
+        # Copie des photos initiales dans le volume
+        - name: init-uploads
+          image: mobyra-api:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "for f in /srv/uploads/*; do [ -e /data/$(basename $f) ] || cp $f /data/; done"]
+          volumeMounts:
+            - {name: uploads, mountPath: /data}
+      containers:
+        - name: api
+          image: mobyra-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef: {name: mobyra-secrets}
+          env:
+            - {name: MONGO_URI, value: "mongodb://mongo:27017"}
+            - {name: FORWARDED_ALLOW_IPS, value: "*"}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 384Mi}
+          readinessProbe:
+            httpGet: {path: /api/health, port: 8000}
+            periodSeconds: 10
+            timeoutSeconds: 6
+          livenessProbe:
+            tcpSocket: {port: 8000}
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          volumeMounts:
+            - {name: uploads, mountPath: /srv/uploads}
+      volumes:
+        - name: uploads
+          persistentVolumeClaim: {claimName: uploads}

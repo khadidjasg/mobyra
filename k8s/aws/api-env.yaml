@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: mobyra
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          env:
+            - {name: AWS_REGION, value: us-east-1}
+            - {name: SALES_TABLE, value: mobyra-sales-events}

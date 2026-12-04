@@ -1,0 +1,33 @@
+# Accès Jenkins limité à la mise à jour des déploiements du namespace mobyra
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: jenkins, namespace: mobyra}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: deployer, namespace: mobyra}
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, patch, update]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: jenkins-deployer, namespace: mobyra}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: deployer}
+subjects:
+  - {kind: ServiceAccount, name: jenkins, namespace: mobyra}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jenkins-token
+  namespace: mobyra
+  annotations: {kubernetes.io/service-account.name: jenkins}
+type: kubernetes.io/service-account-token
