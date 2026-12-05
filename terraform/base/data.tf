@@ -30,15 +30,15 @@ resource "aws_dynamodb_table" "incidents" {
   }
 }
 
-resource "aws_s3_bucket" "reports" {
-  bucket        = "mobyra-reports-${data.aws_caller_identity.current.account_id}"
-  force_destroy = true
-}
 
 resource "aws_s3_bucket_public_access_block" "reports" {
-  bucket                  = aws_s3_bucket.reports.id
+  bucket                  = local.reports_bucket_name
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+}
+
+locals {
+  reports_bucket_name = "mobyra-reports-${data.aws_caller_identity.current.account_id}"
 }
