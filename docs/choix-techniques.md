@@ -40,3 +40,9 @@ Sous-réseaux publics sans NAT Gateway, pour limiter le coût.
 ## Versions
 - EKS 1.35, version en support standard.
 - Trivy 0.69.3, version non touchée par la compromission de mars 2026.
+
+### Pourquoi EKS 1.35 et non 1.30
+EKS 1.30. Cette version est sortie du support standard et passe en support étendu, facturé davantage (environ 0,60 $ par heure pour le plan de contrôle, contre 0,10 $ en support standard). Avec un budget de 50 $, ce surcoût est inutile.
+
+
+Source : documentation AWS, page « Understand the Kubernetes version lifecycle on EKS » (https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
