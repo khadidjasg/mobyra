@@ -1,0 +1,23 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mobyra-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: mobyra
+      rules:
+        - alert: PodCrashLooping
+          expr: max_over_time(kube_pod_container_status_waiting_reason{namespace="mobyra", reason="CrashLoopBackOff"}[5m]) >= 1
+          for: 1m
+          labels: {severity: critical}
+          annotations:
+            summary: "Le pod {{ $labels.pod }} redémarre en boucle"
+        - alert: DeploymentUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="mobyra"} == 0
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: "Aucune instance disponible pour {{ $labels.deployment }}"
