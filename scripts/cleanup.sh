@@ -15,6 +15,7 @@ terraform -chdir=terraform/cluster destroy
 if [ "${1:-}" = "--all" ]; then
   tf_init base
   terraform -chdir=terraform/base destroy -var="admin_cidr=127.0.0.1/32"
+  aws s3 rb "s3://mobyra-reports-$ACCOUNT" --force || true
 else
   ID="$(aws ec2 describe-instances --filters Name=tag:Name,Values=mobyra-jenkins Name=instance-state-name,Values=running \
         --query 'Reservations[].Instances[].InstanceId' --output text)"
