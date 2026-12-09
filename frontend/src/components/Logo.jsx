@@ -38,7 +38,7 @@ export default function Logo({ size = 36, to = '/', light = false, tagline = fal
     <Link to={to} className={`logo ${light ? 'logo-light' : ''}`}>
       <LogoMark size={size} />
       <span className="logo-text">
-        <strong>Mobyra</strong>
+        <strong>Mobyra — CI/CD J4</strong>
         {tagline && <small>Votre boutique, sous contrôle</small>}
       </span>
     </Link>
