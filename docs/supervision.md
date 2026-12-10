@@ -1,100 +1,100 @@
 # Supervision de Mobyra
 
-> Document du rôle B (J7). Les passages `[À COMPLÉTER : ...]` sont à remplir avec
-> les valeurs réelles relevées pendant les séances J5 et J6. Supprimer cette note
-> à la fin.
+Supervision (*monitoring*) du cluster EKS `eks-mobyra` : état des pods, consommation des ressources, comportement sous charge et alertes.
 
-## 1. Objectif
+## 1. Composants
 
-Observer l'état de l'application Mobyra sur le cluster EKS `eks-mobyra` : santé des
-pods, consommation de ressources, comportement sous charge, et alerte en cas de
-redémarrages en boucle d'un pod. La supervision permet de détecter un incident avant
-qu'il soit remarqué par les utilisateurs et de justifier le dimensionnement choisi
-(autoscaling).
+| Composant | Rôle | Emplacement |
+| --- | --- | --- |
+| Prometheus | Collecte des métriques et évaluation des règles d'alerte | Namespace `monitoring` |
+| Grafana | Tableaux de bord (*dashboards*) | Namespace `monitoring` |
+| metrics-server | CPU et mémoire des pods, utilisés par le HPA | Add-on EKS |
+| CloudWatch | CPU des nœuds et alarme `mobyra-node-cpu` | Service AWS |
 
-## 2. Composants
+Prometheus et Grafana sont installés avec la chart Helm `kube-prometheus-stack`.
 
-| Composant | Rôle | Où |
-|---|---|---|
-| Prometheus | Collecte et stocke les métriques du cluster et des pods | Cluster EKS, namespace `[À COMPLÉTER]` |
-| Grafana | Tableaux de bord et visualisation des métriques | Cluster EKS, namespace `[À COMPLÉTER]` |
-| Alertes | Règle d'alerte `CrashLoopBackOff` | Prometheus / Grafana `[À COMPLÉTER : lequel porte la règle]` |
-| metrics-server | Fournit le CPU et la mémoire des pods, nécessaire à l'autoscaling (HPA) | Add-on EKS |
-| Volumes gp3 | Stockage persistant (EBS) de la supervision et de la base de données | StorageClass `gp3`, driver `aws-ebs-csi-driver` |
+### Stockage persistant (`monitoring/values.yaml`)
 
-Le déploiement de la supervision se fait avec le script `scripts/monitoring-up.sh`,
-après `scripts/cluster-up.sh`.
+| Composant | StorageClass | Taille | Rétention |
+| --- | --- | --- | --- |
+| Prometheus | `gp3` | 5 Gi | 2 jours |
+| Grafana | `gp3` | 2 Gi | — |
 
-## 3. Accès
-
-- **Grafana** : `[À COMPLÉTER : comment l'ouvrir, par exemple adresse du Load Balancer ou port-forward]`
-  ```bash
-  [À COMPLÉTER : commande d'accès, par exemple kubectl port-forward ...]
-  ```
-- **Prometheus** : `[À COMPLÉTER]`
-- **Identifiants** : stockés hors du dépôt. Aucun mot de passe, jeton ni adresse IP
-  personnelle ne figure dans ce document ni dans Git.
-
-## 4. Tableau de bord Grafana
-
-- **Nom du dashboard** : `[À COMPLÉTER]`
-- **Fichier exporté** : `docs/grafana-dashboard.json` `[À COMPLÉTER : vérifier le chemin réel]`
-- **Panneaux** :
-
-| Panneau | Métrique | Ce qu'il montre |
-|---|---|---|
-| `[À COMPLÉTER]` | CPU des pods | Charge de l'application, y compris pendant le test de charge |
-| `[À COMPLÉTER]` | Mémoire des pods | Consommation et risque de dépassement |
-| `[À COMPLÉTER]` | Redémarrages de pods | Détection d'un `CrashLoopBackOff` |
-| `[À COMPLÉTER]` | Volumes gp3 | Occupation du stockage persistant |
-
-Capture : `B_J5_grafana.png` (dossier de preuves du compte B, hors du dépôt).
-
-## 5. Alerte CrashLoopBackOff
-
-- **Condition** : un pod redémarre en boucle (`[À COMPLÉTER : expression de la règle]`).
-- **Seuil et durée** : `[À COMPLÉTER : par exemple plus de N redémarrages en M minutes]`.
-- **Sévérité** : `[À COMPLÉTER]`.
-- **Test réalisé** : un pod a été volontairement mis en échec
-  (`[À COMPLÉTER : comment]`). L'alerte est passée de `Pending` à `Firing` après
-  `[À COMPLÉTER : durée]`.
-- **Preuve** : capture de l'alerte en `Firing` (`B_J5_alerte_firing.png`) et film de
-  l'alerte.
-- **Retour à la normale** : `[À COMPLÉTER : comment le pod a été corrigé et l'alerte résolue]`.
-
-## 6. Autoscaling (HPA) sous charge
-
-Le déploiement `web` est piloté par un HorizontalPodAutoscaler, alimenté par
-metrics-server.
-
-| Moment | Pods `web` | CPU | Observation |
-|---|---|---|---|
-| Avant la charge | `[À COMPLÉTER]` | `[À COMPLÉTER]` | Situation de repos |
-| Pendant la charge | `[À COMPLÉTER]` | `[À COMPLÉTER]` | Montée en charge automatique |
-| Après la charge | `[À COMPLÉTER]` | `[À COMPLÉTER]` | Retour au nombre initial après la stabilisation |
-
-- **Seuil de déclenchement** : `[À COMPLÉTER : par exemple 70 % de CPU]`.
-- **Minimum et maximum de pods** : `[À COMPLÉTER]`.
-- Preuves : `B_J6_hpa_charge.png` et film de l'autoscaling.
-
-## 7. Comment vérifier que la supervision fonctionne
+## 2. Installation et accès
 
 ```bash
-kubectl get pods -n [À COMPLÉTER : namespace de la supervision]
-kubectl get pvc -A
-kubectl top pods -n mobyra
-kubectl get hpa -n mobyra
+GRAFANA_PASSWORD=<mot_de_passe> bash scripts/monitoring-up.sh
+kubectl -n monitoring get pods,pvc
+
+# Grafana : http://localhost:3001
+kubectl -n monitoring port-forward svc/monitoring-grafana 3001:80
+
+# Prometheus : http://localhost:9090
+kubectl -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 9090:9090
 ```
 
-Résultats attendus : pods de supervision en `Running`, volumes `Bound`, métriques
-CPU et mémoire affichées, HPA avec une cible lisible.
+Le mot de passe Grafana est passé en variable d'environnement et n'est pas enregistré dans Git.
 
-## 8. Limites connues
+## 3. Tableaux de bord
 
-- La supervision n'existe que tant que le cluster tourne : il est détruit à la fin de
-  chaque séance (`scripts/cleanup.sh`) pour respecter le budget du Learner Lab.
-- Les métriques ne sont donc pas conservées d'une séance à l'autre
-  `[À COMPLÉTER : sauf si les volumes sont conservés]`.
-- Le dashboard est sauvegardé en JSON pour pouvoir être réimporté à chaque nouveau
-  cluster.
-- L'alerte n'envoie pas de notification externe : `[À COMPLÉTER : confirmer ou corriger]`.
+Le dashboard *Kubernetes / Compute Resources / Cluster* est exporté dans [`monitoring/dashboards/mobyra-dashboard.json`](../monitoring/dashboards/mobyra-dashboard.json). Il présente le CPU, la mémoire, le réseau et les entrées/sorties du cluster.
+
+Le dashboard *Node Exporter / Nodes* détaille chaque nœud (CPU, charge, mémoire).
+
+![Grafana — métriques d'un nœud](img/sup-grafana.png)
+
+## 4. Alertes
+
+Les règles sont définies dans `monitoring/alerts.yaml`.
+
+| Alerte | Condition | Durée | Sévérité |
+| --- | --- | --- | --- |
+| `PodCrashLooping` | Un pod de `mobyra` a été en `CrashLoopBackOff` durant les 5 dernières minutes | 1 min | critical |
+| `DeploymentUnavailable` | Un déploiement de `mobyra` n'a aucune instance disponible | 2 min | critical |
+
+Aucune notification externe n'est configurée : les alertes se consultent dans Prometheus.
+
+### Test de `PodCrashLooping`
+
+```bash
+kubectl -n mobyra create deployment crash --image=busybox:1.36 -- false
+# attendre l'état Firing, puis :
+kubectl -n mobyra delete deployment crash
+```
+
+![Prometheus — moteur d'alertes actif (alerte Watchdog)](img/sup-alertes.png)
+
+*La capture montre le moteur d'alertes en fonctionnement : `Watchdog` est une alerte de contrôle, active en permanence.*
+
+## 5. Autoscaling (HPA) sous charge
+
+Le déploiement `web` varie de **2 à 5 réplicas**, avec une cible de **60 % de CPU**. La charge est générée par `scripts/load-test.sh`.
+
+| Phase | CPU / cible | Réplicas |
+| --- | --- | --- |
+| Au repos | 2 % / 60 % | 2 |
+| Pic de charge | 128 % / 60 % | 2 |
+| Montée en charge (*scale up*) | 126 % puis 77 % | 4 puis 5 |
+| Charge répartie | 31 à 58 % | 5 |
+
+![HPA pendant le test de charge](img/sup-hpa.png)
+
+## 6. Comparaison avec CloudWatch
+
+| Critère | Prometheus / Grafana | CloudWatch |
+| --- | --- | --- |
+| Niveau observé | Cluster, nœuds, pods | Nœuds (métrique `CPUUtilization`) |
+| Dépendance au cluster | Hébergé dans le cluster | Service managé, externe au cluster |
+| Alertes | Règles PromQL | Seuil : CPU > 75 % sur 3 points en 3 minutes |
+| Réaction | Affichage de l'alerte | SNS → Lambda → DynamoDB et S3 |
+| Usage dans Mobyra | Diagnostic de l'application | Déclenchement de la chaîne d'incident |
+
+Sur la période commune aux deux captures (vers 23:00 UTC le 09/12/2026), les deux outils montrent une faible charge CPU, sous 10 %. L'alarme CloudWatch est à l'état `OK`.
+
+![CloudWatch — CPU et alarme mobyra-node-cpu](img/sup-cloudwatch.png)
+
+## 7. Limites
+
+- La supervision n'existe que pendant la durée de vie du cluster.
+- Le nettoyage de fin de séance supprime les volumes : l'historique des métriques n'est pas conservé.
+- Les alertes Prometheus ne sont envoyées vers aucun canal externe.
