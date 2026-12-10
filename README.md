@@ -62,3 +62,10 @@ docs/       Documentation technique
 - [Déploiement sur AWS](docs/aws.md)
 - [Post-mortem](docs/post-mortem.md)
 - [Sécurité et limites connues](docs/securite.md)
+
+## Validation de reproductibilité (J8 — Compte AWS Lab B)
+
+* **Provisionnement & Déploiement :** Reconstruction complète du cluster EKS via Terraform et déploiement de l'application Mobyra (`scripts/cluster-up.sh`).
+* **CI/CD Jenkins :** Mise à jour de l'identifiant `kubeconfig` vers le nouvel endpoint EKS et exécution réussie du pipeline automatisé (build, push ECR, déploiement sur EKS).
+* **Supervision (Prometheus & Grafana) :** Déploiement de la stack `kube-prometheus-stack` et des règles d'alerte (`monitoring/alerts.yaml`). Santé de Grafana validée via l'endpoint interne `/api/health` (`"database":"ok"`), l'accès web par `port-forward` ayant été limité par la latence réseau locale.
+* **Nettoyage :** Suppression de la stack EKS (`scripts/cluster-down.sh`) et arrêt de l'instance EC2 Jenkins en fin de test.
