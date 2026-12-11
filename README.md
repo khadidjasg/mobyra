@@ -1,6 +1,6 @@
 # Mobyra
 
-Application web de gestion et de vente pour une boutique de smartphones.
+Application web de gestion et de vente pour une boutique de smartphones : une vitrine pour les clients et un espace professionnel pour le vendeur.
 
 ## Fonctionnalités
 
@@ -17,9 +17,14 @@ Application web de gestion et de vente pour une boutique de smartphones.
 
 ## Technologies
 
-React 19, FastAPI, MongoDB, nginx, Docker, Kubernetes (Amazon EKS), Terraform, Jenkins, Trivy, Prometheus, Grafana, AWS Lambda.
+| Domaine | Outils |
+| --- | --- |
+| Application | React 19, FastAPI, MongoDB, nginx |
+| Conteneurs et orchestration | Docker, Kubernetes (Amazon EKS) |
+| Infrastructure et livraison | Terraform, Jenkins, Trivy |
+| Supervision et serverless | Prometheus, Grafana, CloudWatch, SNS, AWS Lambda |
 
-## Démarrage
+## Démarrage en local
 
 Prérequis : Docker et Docker Compose.
 
@@ -35,10 +40,36 @@ docker compose exec api python seed.py   # données de démonstration
 ```
 
 | Service | Adresse |
-|---|---|
+| --- | --- |
 | Boutique | http://localhost:3000 |
 | Espace professionnel | http://localhost:3000/admin |
 | Documentation de l'API | http://localhost:8000/docs |
+
+## Déploiement sur AWS
+
+Prérequis : AWS CLI, Terraform, kubectl, Helm, Docker et Git Bash ; les identifiants du Learner Lab dans `~/.aws/credentials` ; le fichier `backend/.env` renseigné.
+
+Depuis Git Bash, à la racine du dépôt :
+
+```bash
+bash scripts/bootstrap.sh                                  # état distant et budget
+ADMIN_CIDR="$(curl -s ifconfig.me)/32" bash scripts/base-up.sh
+bash scripts/push-images.sh                                # images dans ECR
+bash scripts/cluster-up.sh                                 # cluster et application
+GRAFANA_PASSWORD='<mot_de_passe>' bash scripts/monitoring-up.sh  # supervision
+bash scripts/cleanup.sh                                    # fin de séance : détruit le cluster
+```
+
+La configuration de Jenkins (identifiants, job et webhook) se fait à la main une première fois. Le cluster est facturé à l'heure : toujours le détruire en fin de séance. Étapes détaillées, test de vérification et dépannage : [guide de déploiement AWS](docs/aws.md).
+
+## Choix d'architecture
+
+| Choix | Justification |
+| --- | --- |
+| Trois composants (`web`, `api`, `mongo`) au lieu de cinq microservices | Une vente modifie directement le stock : un service unique évite la cohérence distribuée. Contrepartie : pas de mise à l'échelle indépendante de chaque fonction. |
+| DynamoDB reçoit le journal des ventes | L'application n'a pas de panier. Une panne de DynamoDB ne bloque pas la vente. |
+| EKS 1.35 | La version 1.30 n'est plus en support standard et coûte davantage. |
+| Scan Trivy en mode rapport | Le rapport est produit à chaque build sans bloquer le pipeline. |
 
 ## Structure
 
@@ -58,14 +89,8 @@ docs/       Documentation technique
 
 - [Architecture](docs/architecture.md)
 - [Choix techniques](docs/choix-techniques.md)
-- [Déploiement](docs/deploiement.md)
+- [Déploiement local](docs/deploiement.md)
 - [Déploiement sur AWS](docs/aws.md)
+- [Supervision](docs/supervision.md)
 - [Post-mortem](docs/post-mortem.md)
 - [Sécurité et limites connues](docs/securite.md)
-
-## Validation de reproductibilité (J8 — Compte AWS Lab B)
-
-* **Provisionnement & Déploiement :** Reconstruction complète du cluster EKS via Terraform et déploiement de l'application Mobyra (`scripts/cluster-up.sh`).
-* **CI/CD Jenkins :** Mise à jour de l'identifiant `kubeconfig` vers le nouvel endpoint EKS et exécution réussie du pipeline automatisé (build, push ECR, déploiement sur EKS).
-* **Supervision (Prometheus & Grafana) :** Déploiement de la stack `kube-prometheus-stack` et des règles d'alerte (`monitoring/alerts.yaml`). Santé de Grafana validée via l'endpoint interne `/api/health` (`"database":"ok"`), l'accès web par `port-forward` ayant été limité par la latence réseau locale.
-* **Nettoyage :** Suppression de la stack EKS (`scripts/cluster-down.sh`) et arrêt de l'instance EC2 Jenkins en fin de test.
